@@ -5,50 +5,148 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PowersNexus Travel Desk — plan less, travel more</title>
 <meta name="description" content="Independent travel desk: we point you to the right supplier — you book directly. Affiliate disclosure included.">
+<!--
+  LIQUID GLASS restyle v0.2 (estate-built, PRX desk Lander lane)
+  Technique informed by the MIT-licensed "liquid-glass-skill" (xenitV1, Apple Liquid Glass
+  agent skill) — implementation and tokens written for this page; no third-party code copied.
+  Rules followed (Apple HIG): glass belongs to controls and navigation, never to content;
+  one tinted element per bar; reduced-transparency / no-backdrop-filter fallbacks.
+  Note: toggleLang sets innerHTML from data-en/data-zh attributes authored on this page
+  (same pattern as the live v0.1.1); no user-supplied input is ever injected.
+-->
 <style>
   :root{
-    --bg:#faf9f6; --ink:#1c2426; --muted:#5b676a; --border:#e3e0d8;
-    --accent:#0e6b63; --accent-ink:#ffffff; --card:#ffffff;
+    --ink:#0d1b20;
+    --ink-hi:#ffffff;
+    --muted-hi:rgba(255,255,255,.82);
+    --glass-bg:rgba(255,255,255,.14);
+    --glass-brd:rgba(255,255,255,.42);
+    --glass-hi:rgba(255,255,255,.55);
+    --glass-blur:16px;
     --serif:"Iowan Old Style","Palatino Linotype",Georgia,serif;
     --sans:-apple-system,"Helvetica Neue",Helvetica,sans-serif;
+    --refract:url(#lg-distort);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55}
-  .wrap{max-width:880px;margin:0 auto;padding:0 24px}
-  header.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0;font-size:13px}
-  .brand{font-family:var(--serif);font-weight:600;letter-spacing:.02em}
-  .langbtn{border:1px solid var(--border);background:transparent;color:var(--muted);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12.5px}
-  .langbtn:hover{border-color:var(--accent);color:var(--accent)}
-  .hero{padding:64px 0 40px;border-bottom:1px solid var(--border)}
-  .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
-  h1{font-family:var(--serif);font-size:clamp(34px,6vw,54px);font-weight:500;line-height:1.12;text-wrap:balance;max-width:14em}
-  .hero p{margin-top:16px;max-width:34em;color:var(--muted);font-size:16.5px}
-  .lanes{padding:56px 0}
-  .lanes h2,.why h2{font-family:var(--serif);font-size:26px;font-weight:500;margin-bottom:8px}
-  .lanes .sub,.why .sub{color:var(--muted);font-size:14px;margin-bottom:28px}
-  .lane{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;padding:22px 0;border-top:1px solid var(--border)}
-  .lane:last-child{border-bottom:1px solid var(--border)}
+  html{scroll-behavior:smooth}
+  /* ---- scene: pure CSS/SVG landscape (no external images) ---- */
+  .scene{position:fixed;inset:0;z-index:-2;overflow:hidden;
+    background:
+      radial-gradient(120vw 60vh at 78% 12%, rgba(255,214,150,.55), rgba(255,214,150,0) 55%),
+      linear-gradient(180deg,#bfe3ef 0%,#a8d5e6 30%,#8fc3d9 46%,#5e93b4 62%,#2e5f80 78%,#173a52 100%);
+  }
+  .scene svg{position:absolute;bottom:0;left:0;width:100%;height:46vh;display:block}
+  .scene .sun{position:absolute;top:10%;right:12%;width:9vmin;height:9vmin;border-radius:50%;
+    background:radial-gradient(circle at 40% 40%, #fff7e0, #ffd98a 60%, rgba(255,217,138,0) 72%);
+    filter:blur(1px)}
+  .scene .haze{position:absolute;inset:0;background:radial-gradient(100vw 70vh at 50% 120%, rgba(255,255,255,.28), rgba(255,255,255,0) 60%)}
+  body{font-family:var(--sans);line-height:1.55;color:var(--ink-hi);min-height:100vh}
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px;position:relative}
+
+  /* ---- glass tokens ---- */
+  .glass{
+    background:var(--glass-bg);
+    -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(1.7) var(--refract);
+    backdrop-filter:blur(var(--glass-blur)) saturate(1.7) var(--refract);
+    border:1px solid var(--glass-brd);
+    border-radius:20px;
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-hi),
+      inset 0 -1px 0 0 rgba(255,255,255,.18),
+      0 12px 32px -12px rgba(9,32,44,.45);
+    position:relative;
+  }
+  .glass::after{ /* specular sweep */
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(115deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,.05) 28%, rgba(255,255,255,0) 46%);
+    mix-blend-mode:screen;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .glass{background:rgba(244,250,252,.88)}
+  }
+  @media (prefers-reduced-transparency: reduce){
+    .glass{background:rgba(244,250,252,.92);backdrop-filter:none;-webkit-backdrop-filter:none}
+  }
+
+  /* ---- fixed glass nav ---- */
+  header.top{position:sticky;top:14px;z-index:10;display:flex;justify-content:space-between;align-items:center;
+    padding:12px 20px;font-size:13.5px;border-radius:99px;margin:14px auto 0;max-width:920px}
+  .brand{font-family:var(--serif);font-weight:600;letter-spacing:.02em;text-shadow:0 1px 6px rgba(9,32,44,.25)}
+  .langbtn{border:1px solid var(--glass-brd);background:rgba(255,255,255,.16);color:var(--ink-hi);
+    padding:8px 16px;border-radius:99px;cursor:pointer;font-size:12.5px;
+    -webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);
+    box-shadow:inset 0 1px 0 0 var(--glass-hi)}
+  .langbtn:hover{background:rgba(255,255,255,.28)}
+
+  /* ---- hero sits directly on the scene (content, not glass) ---- */
+  .hero{padding:84px 0 44px}
+  .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ffd98a;margin-bottom:14px;
+    text-shadow:0 1px 8px rgba(9,32,44,.4)}
+  h1{font-family:var(--serif);font-size:clamp(34px,6vw,56px);font-weight:500;line-height:1.1;text-wrap:balance;max-width:14em;
+    text-shadow:0 2px 14px rgba(9,32,44,.35)}
+  .hero p{margin-top:16px;max-width:34em;color:var(--muted-hi);font-size:16.5px;text-shadow:0 1px 6px rgba(9,32,44,.3)}
+
+  /* ---- lanes: content in one glass panel, controls are the glass pills ---- */
+  .lanes{padding:26px 26px 22px;margin:26px 0}
+  .lanes h2,.why h2{font-family:var(--serif);font-size:26px;font-weight:500;margin-bottom:8px;text-shadow:0 1px 8px rgba(9,32,44,.45)}
+  .lanes .sub,.why .sub{color:var(--muted-hi);font-size:14px;margin-bottom:22px}
+  .lane{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;padding:20px 0;border-top:1px solid rgba(255,255,255,.22)}
+  .lane:last-child{border-bottom:1px solid rgba(255,255,255,.22)}
   .lane .name{font-family:var(--serif);font-size:19px}
-  .lane .desc{color:var(--muted);font-size:14px;margin-top:4px;max-width:36em}
-  .lane .tag{display:inline-block;font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:2px 10px;margin-left:10px;vertical-align:2px;letter-spacing:.06em}
-  .cta{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-size:13.5px;padding:10px 18px;border-radius:8px;min-height:44px}
-  .cta:hover{background:#0b5a53}
-  .cta.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
-  .cta.ghost:hover{background:#eef4f2}
-  .why{padding:48px 0 64px;border-top:1px solid var(--border)}
-  .why ul{margin-top:18px;list-style:none}
-  .why li{padding:12px 0;border-top:1px dashed var(--border);font-size:15px;max-width:40em}
-  .why li b{font-family:var(--serif);font-weight:600}
-  .disclosure{font-size:12.5px;color:var(--muted);padding:20px 0 40px;max-width:46em}
-  footer{border-top:1px solid var(--border);padding:22px 0 40px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-  .draft{position:fixed;right:14px;bottom:14px;font-size:11px;color:#8a5a00;background:#fdf3e0;border:1px solid #e8d5a8;padding:6px 10px;border-radius:6px;z-index:5}
-  @media(max-width:640px){.lane{grid-template-columns:1fr;gap:12px}}
+  .lane .desc{color:var(--muted-hi);font-size:14px;margin-top:4px;max-width:36em}
+  .tag{display:inline-block;font-size:11px;letter-spacing:.06em;padding:3px 12px;border-radius:99px;
+    border:1px solid var(--glass-brd);background:rgba(255,255,255,.18);color:#ffd98a;vertical-align:2px;margin-left:10px;
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .cta{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;text-decoration:none;
+    font-size:13.5px;padding:11px 20px;border-radius:99px;min-height:44px;color:var(--ink-hi)}
+  .cta.solid{ /* the one tinted element per panel (HIG) */
+    background:linear-gradient(180deg, rgba(21,132,122,.85), rgba(14,107,99,.78));
+    border:1px solid rgba(255,255,255,.5);
+    -webkit-backdrop-filter:blur(12px) saturate(1.6) var(--refract);backdrop-filter:blur(12px) saturate(1.6) var(--refract);
+    box-shadow:inset 0 1px 0 0 rgba(255,255,255,.6), 0 10px 24px -10px rgba(9,32,44,.5)}
+  .cta.ghost{background:rgba(255,255,255,.14);border:1px solid var(--glass-brd);
+    -webkit-backdrop-filter:blur(12px) saturate(1.6) var(--refract);backdrop-filter:blur(12px) saturate(1.6) var(--refract);
+    box-shadow:inset 0 1px 0 0 var(--glass-hi)}
+  .cta:hover{filter:brightness(1.12)}
+
+  /* ---- why + disclosure ---- */
+  .why{padding:26px 26px 20px;margin:0 0 26px}
+  .why ul{margin-top:14px;list-style:none}
+  .why li{padding:12px 0;border-top:1px dashed rgba(255,255,255,.22);font-size:15px;max-width:40em;color:var(--muted-hi)}
+  .why li b{font-family:var(--serif);font-weight:600;color:var(--ink-hi)}
+  .disclosure{font-size:12.5px;color:rgba(255,255,255,.6);padding:8px 0 44px;max-width:46em}
+  footer{border-top:1px solid rgba(255,255,255,.25);padding:22px 0 46px;font-size:12.5px;color:rgba(255,255,255,.65);
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .draft{position:fixed;right:14px;bottom:14px;font-size:11px;z-index:5;padding:7px 12px;border-radius:12px;
+    color:#0d1b20;background:rgba(255,227,166,.9);border:1px solid rgba(255,255,255,.6);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 20px -10px rgba(9,32,44,.5)}
+  @media(max-width:640px){.lane{grid-template-columns:1fr;gap:12px}header.top{top:8px}}
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}.cta:hover,.langbtn:hover{filter:none}}
 </style>
 </head>
 <body>
+<div class="scene" aria-hidden="true">
+  <div class="haze"></div><div class="sun"></div>
+  <svg viewBox="0 0 1440 420" preserveAspectRatio="none">
+    <path d="M0,300 L180,215 L340,285 L520,180 L700,270 L900,205 L1120,290 L1290,235 L1440,300 L1440,420 L0,420 Z"
+          fill="#12314a" opacity=".85"/>
+    <path d="M0,345 L220,290 L430,340 L660,275 L880,335 L1100,285 L1330,340 L1440,320 L1440,420 L0,420 Z"
+          fill="#0c2436"/>
+    <path d="M0,395 Q360,365 720,390 T1440,385 L1440,420 L0,420 Z" fill="#081a28"/>
+  </svg>
+</div>
+<!-- SVG refraction filter (Chromium: bends the live backdrop through glass; elsewhere: graceful blur) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="lg-distort" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.02" numOctaves="2" seed="7" result="n"/>
+    <feGaussianBlur in="n" stdDeviation="2 6" result="ns"/>
+    <feDisplacementMap in="SourceGraphic" in2="ns" scale="26" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
 <div class="wrap">
-  <header class="top">
-    <div class="brand">PowersNexus <span style="color:var(--accent)">Travel Desk</span></div>
+  <header class="top glass">
+    <div class="brand">PowersNexus <span style="color:#ffd98a">Travel Desk</span></div>
     <button class="langbtn" id="langBtn" onclick="toggleLang()">中文</button>
   </header>
 
@@ -61,7 +159,7 @@
     </p>
   </section>
 
-  <section class="lanes">
+  <section class="lanes glass">
     <h2 data-en="Pick your lane" data-zh="揀你條路">Pick your lane</h2>
     <div class="sub" data-en="Three suppliers, one role each. Verified before listed."
          data-zh="三個供應商,各自一個角色。上架前已查核。">Three suppliers, one role each. Verified before listed.</div>
@@ -72,7 +170,7 @@
         <div class="desc" data-en="Global flight-and-hotel packages, free-cancellation filters, 24/7 support. Best first stop for an out-and-back trip."
              data-zh="全球機票連酒店 package、免費取消篩選、24小時支援。去程回程一齊計,由呢度起步最穩。">Global flight-and-hotel packages, free-cancellation filters, 24/7 support. Best first stop for an out-and-back trip.</div>
       </div>
-      <a class="cta" href="mailto:project@powersnexus.com?subject=Trip.com%20lane%20enquiry" data-en="Open Trip.com" data-zh="去 Trip.com">Open Trip.com</a>
+      <a class="cta solid" href="mailto:project@powersnexus.com?subject=Trip.com%20lane%20enquiry" data-en="Open Trip.com" data-zh="去 Trip.com">Open Trip.com</a>
     </div>
 
     <div class="lane">
@@ -81,7 +179,7 @@
         <div class="desc" data-en="Day tours, attraction tickets, transport passes and travel eSIMs. Fills the days between the flights."
              data-zh="Local 一日團、景點門票、交通 pass 同旅行 eSIM。填滿機票之間嘅日子。">Day tours, attraction tickets, transport passes and travel eSIMs. Fills the days between the flights.</div>
       </div>
-      <a class="cta" href="mailto:project@powersnexus.com?subject=Klook%20lane%20enquiry" data-en="Open Klook" data-zh="去 Klook">Open Klook</a>
+      <a class="cta solid" href="mailto:project@powersnexus.com?subject=Klook%20lane%20enquiry" data-en="Open Klook" data-zh="去 Klook">Open Klook</a>
     </div>
 
     <div class="lane">
@@ -94,7 +192,7 @@
     </div>
   </section>
 
-  <section class="why">
+  <section class="why glass">
     <h2 data-en="Why book through here" data-zh="點解經度入嚟訂">Why book through here</h2>
     <ul>
       <li data-en="<b>Same price for you.</b> The supplier pays our referral from its own side after you book — your checkout price is unchanged."
@@ -116,7 +214,7 @@
     <div data-en="Booking questions? Deal with the supplier directly." data-zh="訂書問題?直接搵供應商。">Booking questions? Deal with the supplier directly.</div>
   </footer>
 </div>
-<div class="draft" style="background:#eef7f4;border-color:#b9dcd6;color:#0e6b63">LIVE BETA v0.1.1 — affiliate links pending platform approvals · interim CTA: email lane enquiries</div>
+<div class="draft">LIVE BETA v0.2 — affiliate links pending platform approvals · interim CTA: email lane enquiries</div>
 <script>
 function toggleLang(){
   const now = document.documentElement.getAttribute('data-lang')==='zh' ? 'en' : 'zh';
